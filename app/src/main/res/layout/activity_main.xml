@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#0B2E13"
+    android:padding="20dp">
+
+    <ImageView
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:src="@drawable/quranicon"
+        android:layout_gravity="center"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="10dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="QuranCrypt"
+        android:textColor="#FFFFFF"
+        android:textSize="40sp"
+        android:textStyle="bold"
+        android:layout_gravity="center"
+        android:layout_marginBottom="30dp" />
+
+    <EditText
+        android:id="@+id/inputVerse"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Enter Quranic Verse"
+        android:textColorHint="@color/white"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:gravity="left"
+        android:fontFamily="@font/uthmanic_font"
+        android:backgroundTint="#FFFFFF"
+        android:layout_marginBottom="20dp" />
+
+    <Button
+        android:id="@+id/specialMarksButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Special Quranic Marks"
+        android:textColor="#0B2E13"
+        android:backgroundTint="#FFFFFF"
+        android:textStyle="bold"
+        android:layout_marginBottom="15dp" />
+
+    <Button
+        android:id="@+id/verifyButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Verify Verse"
+        android:textColor="#0B2E13"
+        android:backgroundTint="#FFFFFF"
+        android:textStyle="bold"
+        android:layout_marginBottom="15dp" />
+
+    <Button
+        android:id="@+id/openReportButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Open Report"
+        android:textColor="#0B2E13"
+        android:backgroundTint="#FFFFFF"
+        android:textStyle="bold"
+        android:layout_marginBottom="20dp" />
+
+    <TextView
+        android:id="@+id/resultText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:fontFamily="@font/uthmanic_font"
+        android:gravity="center"
+        android:paddingTop="20dp" />
+
+</LinearLayout>
