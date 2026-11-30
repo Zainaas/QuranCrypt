@@ -5,11 +5,18 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "qurancrypt.db"; //database file name
 
     //database version, increase later when adding more verses
-    private static final int DB_VERSION = 1;
+//    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2; //new version
+    private static DatabaseHelper instance;
+
+
 
     public DatabaseHelper(Context context) { //constructor used to create/open SQLite database
         super(context, DB_NAME, null, DB_VERSION);
