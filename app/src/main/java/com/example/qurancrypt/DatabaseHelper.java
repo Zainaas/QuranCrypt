@@ -8,16 +8,18 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DatabaseHelper extends SQLiteOpenHelper {
+public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class for managing databases
     private static final String DB_NAME = "qurancrypt.db"; //database file name
 
     //database version, increase later when adding more verses
 //    private static final int DB_VERSION = 1;
     private static final int DB_VERSION = 2; //new version
-    private static DatabaseHelper instance;
+    private static DatabaseHelper instance;// box that holds one shared database helper singleton
     private DatabaseHelper(Context context) { //constructor used to create/open SQLite database
         super(context, DB_NAME, null, DB_VERSION);
     }
+
+    //synchronized beacuse if two requests at once knows how to manage them
     public static synchronized DatabaseHelper getInstance(Context context){ //we will use this instead of creating a new DatabaseHelper object everytime we run the codee
         if(instance == null){
             instance = new DatabaseHelper(context.getApplicationContext());
@@ -101,7 +103,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         long verseId; // var to hold the verse number since its auto-increment
         Cursor c = db.rawQuery("SELECT last_insert_rowid()", null);
-        c.moveToFirst(); //move to firdt row of the ans
+        c.moveToFirst(); //move to first row of the ans
         verseId = c.getLong(0); //get no. from column 0 and store it
         c.close();
 
@@ -282,9 +284,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cursor.close();
         return text;
     }
-    public String getVerseInfo(int surahNumber, int ayahNumber) {
-        return "Surah " + getSurahName(surahNumber) + " (" + surahNumber + "), Ayah " + ayahNumber;
-    }
+
 
     //one word in which surah and its position in verse or simply place where word appears
     public static class WordMatch {
@@ -303,12 +303,37 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             this.ayahNumber = ayahNumber;
         }
     }
+    //find every place a word appears must be stripped from harakats
     public List<WordMatch> findMatches(String strippedWord) {
         SQLiteDatabase db = this.getReadableDatabase(); //open database in read mode
         List<WordMatch> matches = new ArrayList<>();
 
-        Cursor cursor = db.rawQuery();
-    return matches;
+        Cursor cursor = db.rawQuery("SELECT wo.verse_id,wo.word_position,wo.word_full_harakat,v.surah_number,v.ayah_number FROM unique_words uw  JOIN word_occurrence wo ON wo.word_id = uw.word_id  JOIN  verse v ON v.verse_id = wo.verse_id WHERE uw.word_no_harakat = ?" ,new String[]{strippedWord});//? empty slot that gets filled with a real value from the array
+        while(cursor.moveToNext()){
+            matches.add(new WordMatch(cursor.getInt(0), cursor.getInt(1), cursor.getString(2),
+                    cursor.getInt(3), cursor.getInt(4)));
+        }
+        cursor.close();
+        return matches;
     }
 
+    public List<WordMatch> fetchFollowingWords(List<WordMatch> matches){
+        SQLiteDatabase db = this.getReadableDatabase(); //open database in read mode
+        List<WordMatch> nextWord = new ArrayList<>(); // empty list to collect next words
+        for(WordMatch m:matches){ //go through every match
+            //
+            Cursor cursor = db.rawQuery("SELECT word_full_harakat FROM word_occurrence WHERE verse_id = ? AND word_position = ?" ,new String[]{String.valueOf(m.verseId),String.valueOf(m.wordPosition + 1)});//? empty slot that gets filled with a real value from the array
+            //1st ? = m.verseId the same verse
+            //2nd ? = m.wordPosition + 1 which is the next position/word
+
+            if(cursor.moveToFirst()){
+                nextWord.add(new WordMatch(m.verseId, m.wordPosition+1,cursor.getString(0),m.surahNumber,m.ayahNumber))
+            }
+            cursor.close();
+        }
+        return nextWord;
+    }
+
+
 }
+
