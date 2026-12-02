@@ -348,19 +348,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
     //returns all harakat forms of a stripped word (one word can have different harakat in different places)
     public List<String> getFullHarakat(String strippedWord) {
         SQLiteDatabase db = this.getReadableDatabase();
-        List<String> forms = new ArrayList<>();
+        List<String> diffForms = new ArrayList<>();
 
         // get distinct original words with harakat
         // connect unique words with their occurrences using word_id
-        // find the word matching the stripped search word
+        // find the word matching the stripped  word
         Cursor cursor = db.rawQuery(
                 "SELECT DISTINCT o.word_full_harakat FROM unique_word u " +
                         "JOIN word_occurrence o ON o.word_id = u.word_id WHERE u.word_no_harakat = ?",
                 new String[]{strippedWord});
 
-        while (cursor.moveToNext()) forms.add(cursor.getString(0));
+        while (cursor.moveToNext()) diffForms.add(cursor.getString(0));
         cursor.close();
-        return forms;
+        return diffForms;
     }
 
 }
