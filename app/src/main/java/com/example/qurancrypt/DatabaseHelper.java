@@ -89,8 +89,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
 
     //we need to strip harakats
     public static String stripHarakat(String word){
-        return word.replaceAll("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]", "") //harakat, Quranic marks, tatweel
-                .replace('\u0671', '\u0627');//harakat and tatweel and also alef alwasl with normal alef
+        return word.replaceAll("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]", "") // harakat & Quranic marks including ۝ U+06DD, ۞ U+06DE & tatweel
+                .replaceAll("[\\uFD3E\\uFD3F()\\[\\]{}]", "")          // brackets: ﴾ ﴿ ( ) [ ] { }
+                .replaceAll("[\\u0660-\\u0669\\u06F0-\\u06F90-9]", "") // ayah numbers: Arabic ٠-٩ & English 0-9
+                .replace('\u0671', '\u0627');// alef alwasl with normal alef
         // used unicode because using the actual harakats creates a mess and scrambles everythting
         // -ًؚ-ٰٟۖ-ۭـ
     }
@@ -254,8 +256,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
 
 
 
-
-    public String getSurahName(int surahNumber){ //geting surah name
+    //return surah name
+    public String getSurahName(int surahNumber){
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT surah_name FROM surah WHERE surah_number = ?",
                 new String[]{String.valueOf(surahNumber)});
@@ -266,7 +268,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
 
 
     //used for ReferenceVaidator class
-    public int getAyaCount(int surahNumber){ //how many ayahs does this surah have
+    public int getAyaCount(int surahNumber){ //returns number of ayahs this surah have
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT ayah_count FROM surah WHERE surah_number = ?",
                 new String[]{String.valueOf(surahNumber)});
@@ -274,7 +276,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
         cursor.close();
         return count;
     }
-    public String getVerse(int surahNumber, int ayahNumber) {//returns both surah and ayah number
+
+    //returns both surah and ayah number
+    public String getVerse(int surahNumber, int ayahNumber) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery(
                 "SELECT text_full_harakat FROM verse WHERE surah_number = ? AND ayah_number = ?",
@@ -286,7 +290,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
     }
 
 
-    //one word in which surah and its position in verse or simply place where word appears
+    //one word, in which surah and its position in verse or simply the place where word appears
     public static class WordMatch {
         public final int verseId;
         public final int wordPosition;
@@ -308,7 +312,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
         SQLiteDatabase db = this.getReadableDatabase(); //open database in read mode
         List<WordMatch> matches = new ArrayList<>();
 
-        Cursor cursor = db.rawQuery("SELECT wo.verse_id,wo.word_position,wo.word_full_harakat,v.surah_number,v.ayah_number FROM unique_words uw  JOIN word_occurrence wo ON wo.word_id = uw.word_id  JOIN  verse v ON v.verse_id = wo.verse_id WHERE uw.word_no_harakat = ?" ,new String[]{strippedWord});//? empty slot that gets filled with a real value from the array
+        // get the verse ID, word position, original word with harakat,
+        // surah number and Ayah
+        //start from the unique words table
+        // connect words to their occurrences using word_id
+        // connect occurrences to their verses using verse_id
+        Cursor cursor = db.rawQuery("SELECT wo.verse_id,wo.word_position,wo.word_full_harakat,v.surah_number,v.ayah_number FROM unique_word uw  JOIN word_occurrence wo ON wo.word_id = uw.word_id  JOIN  verse v ON v.verse_id = wo.verse_id WHERE uw.word_no_harakat = ?" ,new String[]{strippedWord});//? empty slot that gets filled with a real value from the array
+        // only find the word that matches the stripped search word
+
+        // loop over every matching occurrence and get  verse ID, word position,  word with harakat, surah number, ayah number
         while(cursor.moveToNext()){
             matches.add(new WordMatch(cursor.getInt(0), cursor.getInt(1), cursor.getString(2),
                     cursor.getInt(3), cursor.getInt(4)));
@@ -321,19 +333,35 @@ public class DatabaseHelper extends SQLiteOpenHelper {//androids built in class 
         SQLiteDatabase db = this.getReadableDatabase(); //open database in read mode
         List<WordMatch> nextWord = new ArrayList<>(); // empty list to collect next words
         for(WordMatch m:matches){ //go through every match
-            //
+            // look for the next word in the same verse
             Cursor cursor = db.rawQuery("SELECT word_full_harakat FROM word_occurrence WHERE verse_id = ? AND word_position = ?" ,new String[]{String.valueOf(m.verseId),String.valueOf(m.wordPosition + 1)});//? empty slot that gets filled with a real value from the array
             //1st ? = m.verseId the same verse
             //2nd ? = m.wordPosition + 1 which is the next position/word
 
             if(cursor.moveToFirst()){
-                nextWord.add(new WordMatch(m.verseId, m.wordPosition+1,cursor.getString(0),m.surahNumber,m.ayahNumber))
+                nextWord.add(new WordMatch(m.verseId, m.wordPosition+1,cursor.getString(0),m.surahNumber,m.ayahNumber));
             }
             cursor.close();
         }
         return nextWord;
     }
+    //returns all harakat forms of a stripped word (one word can have different harakat in different places)
+    public List<String> getFullHarakat(String strippedWord) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        List<String> forms = new ArrayList<>();
 
+        // get distinct original words with harakat
+        // connect unique words with their occurrences using word_id
+        // find the word matching the stripped search word
+        Cursor cursor = db.rawQuery(
+                "SELECT DISTINCT o.word_full_harakat FROM unique_word u " +
+                        "JOIN word_occurrence o ON o.word_id = u.word_id WHERE u.word_no_harakat = ?",
+                new String[]{strippedWord});
+
+        while (cursor.moveToNext()) forms.add(cursor.getString(0));
+        cursor.close();
+        return forms;
+    }
 
 }
 
