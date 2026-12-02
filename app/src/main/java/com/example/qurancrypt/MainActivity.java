@@ -7,7 +7,7 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.view.View;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.core.content.res.ResourcesCompat;
@@ -31,7 +31,7 @@ public class MainActivity extends AppCompatActivity {
 
         inputVerse = findViewById(R.id.inputVerse);
         specialMarksButton = findViewById(R.id.specialMarksButton);
-        verifyButton = findViewById(R.id.verifyButton);
+        verifyButton = findViewById(R.id.searchVerseButton);
         openReportButton = findViewById(R.id.openReportButton);
         resultText = findViewById(R.id.resultText);
 
